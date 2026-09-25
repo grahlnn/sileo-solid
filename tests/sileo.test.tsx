@@ -19,6 +19,11 @@ function mountToaster(props: Pick<SileoToasterProps, "offset" | "options"> = {})
   };
 }
 
+function currentToastTitle() {
+  return document.querySelector<HTMLElement>('[data-layer="current"] [data-sileo-title]')
+    ?.textContent;
+}
+
 describe("Sileo Solid API and DOM", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -61,6 +66,44 @@ describe("Sileo Solid API and DOM", () => {
       ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(onClick).toHaveBeenCalledOnce();
     expect(document.querySelector("[data-sileo-toast]")).not.toBeNull();
+    unmount();
+  });
+
+  it("collapses an expanded same-id toast before applying its update", async () => {
+    const unmount = mountToaster();
+    const id = sileo.success({
+      title: "Previous state",
+      description: "Previous details",
+      duration: null,
+    });
+    const toast = document.querySelector<HTMLButtonElement>("[data-sileo-toast]");
+    toast?.dispatchEvent(new MouseEvent("mouseenter"));
+
+    expect(toast?.dataset.expanded).toBe("true");
+    expect(currentToastTitle()).toBe("Previous state");
+
+    expect(
+      sileo.success({
+        title: "Updated state",
+        description: "Updated details",
+        duration: null,
+      }),
+    ).toBe(id);
+
+    expect(toast?.dataset.expanded).toBe("false");
+    await vi.advanceTimersByTimeAsync(199);
+    expect(currentToastTitle()).toBe("Previous state");
+    expect(document.querySelector("[data-sileo-description]")?.textContent).toBe(
+      "Previous details",
+    );
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(currentToastTitle()).toBe("Updated state");
+    expect(document.querySelector("[data-sileo-description]")?.textContent).toBe("Updated details");
+    expect(toast?.dataset.expanded).toBe("false");
+
+    await vi.advanceTimersByTimeAsync(150);
+    expect(toast?.dataset.expanded).toBe("true");
     unmount();
   });
 

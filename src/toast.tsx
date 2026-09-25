@@ -17,6 +17,7 @@ import {
   HEIGHT,
   MIN_EXPAND_RATIO,
   PILL_PADDING,
+  SWAP_COLLAPSE_MS,
   THEME_FILLS,
   WIDTH,
 } from "./constants";
@@ -97,6 +98,9 @@ function ToastView(props: ToastViewProps) {
   const [expanded, setExpanded] = createSignal(false);
   const [pillWidth, setPillWidth] = createSignal(HEIGHT);
   const [contentHeight, setContentHeight] = createSignal(0);
+  const latestItem = props.item;
+  const [displayItem, setDisplayItem] = createSignal(latestItem());
+  const [swapping, setSwapping] = createSignal(false);
   const [headers, setHeaders] = createSignal<{
     current: HeaderView;
     previous?: HeaderView;
@@ -108,14 +112,17 @@ function ToastView(props: ToastViewProps) {
   let headerExitTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
   let expandTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
   let collapseTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+  let swapTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
+  let pendingView: SileoItem | undefined;
+  let observedInstanceId = latestItem().instanceId;
   let pointerStartY: number | undefined;
 
-  const item = props.item;
+  const item = displayItem;
   const state = () => item().state ?? "success";
   const hasDetails = () => Boolean(item().description) || Boolean(item().button);
   const canExpand = () =>
     state() !== "loading" &&
-    !item().exiting &&
+    !latestItem().exiting &&
     (props.activeId() === undefined || props.activeId() === item().id);
   const open = () => hasDetails() && expanded() && canExpand();
   const expandEdge = () => expandDirection(item().position ?? "top-right");
@@ -159,6 +166,46 @@ function ToastView(props: ToastViewProps) {
     setPillWidth(inner.scrollWidth + horizontalPadding + PILL_PADDING);
   };
 
+  const clearSwapTimer = () => {
+    if (swapTimer !== undefined) globalThis.clearTimeout(swapTimer);
+    swapTimer = undefined;
+  };
+
+  createEffect(() => {
+    const next = latestItem();
+    if (next.exiting) {
+      clearSwapTimer();
+      pendingView = undefined;
+      setSwapping(false);
+      setExpanded(false);
+      return;
+    }
+    if (next.instanceId === observedInstanceId) return;
+    observedInstanceId = next.instanceId;
+    clearSwapTimer();
+    if (open()) {
+      pendingView = next;
+      setSwapping(true);
+      setExpanded(false);
+      swapTimer = globalThis.setTimeout(() => {
+        swapTimer = undefined;
+        const latest = latestItem();
+        const pending = pendingView;
+        pendingView = undefined;
+        if (!pending || latest.exiting) {
+          setSwapping(false);
+          return;
+        }
+        setDisplayItem(latest);
+        setSwapping(false);
+      }, SWAP_COLLAPSE_MS);
+      return;
+    }
+    pendingView = undefined;
+    setSwapping(false);
+    setDisplayItem(next);
+  });
+
   createEffect(() => {
     const next = headerView(item());
     const current = headers().current;
@@ -200,13 +247,14 @@ function ToastView(props: ToastViewProps) {
   });
 
   createEffect(() => {
-    const toast = item();
+    const toast = latestItem();
+    const waitingForSwap = swapping();
     const allowed = canExpand();
     if (expandTimer !== undefined) globalThis.clearTimeout(expandTimer);
     if (collapseTimer !== undefined) globalThis.clearTimeout(collapseTimer);
     expandTimer = undefined;
     collapseTimer = undefined;
-    if (!hasDetails() || toast.exiting || !allowed) {
+    if (waitingForSwap || !hasDetails() || toast.exiting || !allowed) {
       setExpanded(false);
       return;
     }
@@ -243,11 +291,13 @@ function ToastView(props: ToastViewProps) {
       if (headerExitTimer !== undefined) globalThis.clearTimeout(headerExitTimer);
       if (expandTimer !== undefined) globalThis.clearTimeout(expandTimer);
       if (collapseTimer !== undefined) globalThis.clearTimeout(collapseTimer);
+      clearSwapTimer();
+      pendingView = undefined;
     });
   });
 
   const handlePointerDown = (event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
-    if (item().exiting || !event.isPrimary) return;
+    if (latestItem().exiting || !event.isPrimary) return;
     if (event.target instanceof Element && event.target.closest("[data-sileo-button]")) return;
     pointerStartY = event.clientY;
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -275,7 +325,7 @@ function ToastView(props: ToastViewProps) {
       data-sileo-toast
       data-ready={ready()}
       data-expanded={open()}
-      data-exiting={Boolean(item().exiting)}
+      data-exiting={Boolean(latestItem().exiting)}
       data-edge={expandEdge()}
       data-position={pillAlign(item().position ?? "top-right")}
       data-state={state()}

@@ -1,4 +1,4 @@
-import "./styles.css";
+import "./sileo.css";
 
 export { sileo, Toaster } from "./toast";
 export type {
