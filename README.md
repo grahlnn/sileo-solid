@@ -32,4 +32,4 @@ Import `@imago/sileo-solid/styles.css` once in the application entry point to lo
 - `bun run test` checks the API, DOM output, persistent toast behavior, button callbacks, theme and position, and owner cleanup.
 - `bun run dev` serves the demo at `http://127.0.0.1:3007` after a build.
 
-This package is private and intended for local use by Imago.
+The source code is public, and Imago currently consumes this package through a local dependency.

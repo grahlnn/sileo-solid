@@ -148,20 +148,32 @@ describe("Sileo Solid API and DOM", () => {
     ]);
 
     sileo.show({ title: "Show", type: "warning", duration: null });
-    expect(document.querySelector("[data-sileo-toast]")?.dataset.state).toBe("warning");
+    expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
+      "warning",
+    );
     sileo.error({ title: "Error", duration: null });
-    expect(document.querySelector("[data-sileo-toast]")?.dataset.state).toBe("error");
+    expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
+      "error",
+    );
     sileo.warning({ title: "Warning", duration: null });
-    expect(document.querySelector("[data-sileo-toast]")?.dataset.state).toBe("warning");
+    expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
+      "warning",
+    );
     sileo.info({ title: "Info", duration: null });
-    expect(document.querySelector("[data-sileo-toast]")?.dataset.state).toBe("info");
+    expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
+      "info",
+    );
     sileo.action({ title: "Action", duration: null });
-    expect(document.querySelector("[data-sileo-toast]")?.dataset.state).toBe("action");
+    expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
+      "action",
+    );
     sileo.clear();
     expect(document.querySelector("[data-sileo-toast]")).toBeNull();
     const dismissId = sileo.info({ title: "Dismiss", duration: null });
     sileo.dismiss(dismissId);
-    expect(document.querySelector("[data-sileo-toast]")?.dataset.exiting).toBe("true");
+    expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.exiting).toBe(
+      "true",
+    );
     await vi.advanceTimersByTimeAsync(600);
     expect(document.querySelector("[data-sileo-toast]")).toBeNull();
 
@@ -172,7 +184,9 @@ describe("Sileo Solid API and DOM", () => {
     });
     await expect(result).resolves.toBe("loaded");
     await Promise.resolve();
-    expect(document.querySelector("[data-sileo-toast]")?.dataset.state).toBe("success");
+    expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
+      "success",
+    );
     expect(document.querySelector("[data-sileo-title]")?.textContent).toBe("Loaded");
     unmount();
   });
