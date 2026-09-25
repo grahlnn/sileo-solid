@@ -1,12 +1,6 @@
 import type { JSX } from "solid-js";
 
-export type SileoState =
-  | "success"
-  | "loading"
-  | "error"
-  | "warning"
-  | "info"
-  | "action";
+export type SileoState = "success" | "loading" | "error" | "warning" | "info" | "action";
 
 export interface SileoStyles {
   title?: string;

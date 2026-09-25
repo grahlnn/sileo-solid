@@ -12,10 +12,7 @@ class ResizeObserverStub {
 function mountToaster(props: Pick<SileoToasterProps, "offset" | "options"> = {}) {
   const host = document.createElement("div");
   document.body.append(host);
-  const dispose = render(
-    () => <Toaster position="bottom-right" theme="light" {...props} />,
-    host,
-  );
+  const dispose = render(() => <Toaster position="bottom-right" theme="light" {...props} />, host);
   return () => {
     dispose();
     host.remove();
@@ -59,9 +56,9 @@ describe("Sileo Solid API and DOM", () => {
     expect(toast?.querySelector("[data-sileo-button]")?.textContent).toBe("Restart");
 
     toast?.dispatchEvent(new MouseEvent("mouseenter"));
-    toast?.querySelector<HTMLElement>("[data-sileo-button]")?.dispatchEvent(
-      new MouseEvent("click", { bubbles: true, cancelable: true }),
-    );
+    toast
+      ?.querySelector<HTMLElement>("[data-sileo-button]")
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     expect(onClick).toHaveBeenCalledOnce();
     expect(document.querySelector("[data-sileo-toast]")).not.toBeNull();
     unmount();

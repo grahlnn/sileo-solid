@@ -47,12 +47,18 @@ const expandDirection = (position: SileoPosition) =>
 
 function stateIcon(state: SileoState): JSX.Element {
   switch (state) {
-    case "success": return <Check />;
-    case "loading": return <LoaderCircle data-sileo-icon="spin" />;
-    case "error": return <X />;
-    case "warning": return <CircleAlert />;
-    case "info": return <LifeBuoy />;
-    case "action": return <ArrowRight />;
+    case "success":
+      return <Check />;
+    case "loading":
+      return <LoaderCircle data-sileo-icon="spin" />;
+    case "error":
+      return <X />;
+    case "warning":
+      return <CircleAlert />;
+    case "info":
+      return <LifeBuoy />;
+    case "action":
+      return <ArrowRight />;
   }
 }
 
@@ -148,7 +154,8 @@ function ToastView(props: ToastViewProps) {
     const inner = headerRef.querySelector<HTMLElement>('[data-layer="current"]');
     if (!inner) return;
     const computed = getComputedStyle(headerRef);
-    const horizontalPadding = Number.parseFloat(computed.paddingLeft) + Number.parseFloat(computed.paddingRight);
+    const horizontalPadding =
+      Number.parseFloat(computed.paddingLeft) + Number.parseFloat(computed.paddingRight);
     setPillWidth(inner.scrollWidth + horizontalPadding + PILL_PADDING);
   };
 
@@ -203,10 +210,7 @@ function ToastView(props: ToastViewProps) {
       setExpanded(false);
       return;
     }
-    if (
-      toast.autoExpandDelayMs == null &&
-      toast.autoCollapseDelayMs == null
-    ) {
+    if (toast.autoExpandDelayMs == null && toast.autoCollapseDelayMs == null) {
       return;
     }
     const expandDelay = toast.autoExpandDelayMs ?? 0;
@@ -289,11 +293,7 @@ function ToastView(props: ToastViewProps) {
       onPointerUp={(event) => finishPointer(event, true)}
       onPointerCancel={(event) => finishPointer(event, false)}
     >
-      <div
-        data-sileo-canvas
-        data-edge={expandEdge()}
-        style={`filter:url(#${safeFilterId()})`}
-      >
+      <div data-sileo-canvas data-edge={expandEdge()} style={`filter:url(#${safeFilterId()})`}>
         <svg
           data-sileo-svg
           width={WIDTH}
@@ -346,20 +346,36 @@ function ToastView(props: ToastViewProps) {
       <div ref={headerRef} data-sileo-header data-edge={expandEdge()}>
         <div data-sileo-header-stack>
           <div data-sileo-header-inner data-layer="current">
-            <div data-sileo-badge data-state={headers().current.state} class={headers().current.styles?.badge}>
+            <div
+              data-sileo-badge
+              data-state={headers().current.state}
+              class={headers().current.styles?.badge}
+            >
               {headers().current.icon ?? stateIcon(headers().current.state)}
             </div>
-            <span data-sileo-title data-state={headers().current.state} class={headers().current.styles?.title}>
+            <span
+              data-sileo-title
+              data-state={headers().current.state}
+              class={headers().current.styles?.title}
+            >
               {headers().current.title}
             </span>
           </div>
           <Show when={headers().previous}>
             {(previous) => (
               <div data-sileo-header-inner data-layer="prev" data-exiting="true">
-                <div data-sileo-badge data-state={previous().state} class={previous().styles?.badge}>
+                <div
+                  data-sileo-badge
+                  data-state={previous().state}
+                  class={previous().styles?.badge}
+                >
                   {previous().icon ?? stateIcon(previous().state)}
                 </div>
-                <span data-sileo-title data-state={previous().state} class={previous().styles?.title}>
+                <span
+                  data-sileo-title
+                  data-state={previous().state}
+                  class={previous().styles?.title}
+                >
                   {previous().title}
                 </span>
               </div>
@@ -396,22 +412,22 @@ function ToastView(props: ToastViewProps) {
   );
 }
 
-function getViewportStyle(
-  position: SileoPosition,
-  offset: SileoToasterProps["offset"],
-) {
+function getViewportStyle(position: SileoPosition, offset: SileoToasterProps["offset"]) {
   if (offset === undefined) return undefined;
   const values =
     typeof offset === "object"
       ? offset
       : { top: offset, right: offset, bottom: offset, left: offset };
-  const asCssValue = (value: number | string) =>
-    typeof value === "number" ? `${value}px` : value;
+  const asCssValue = (value: number | string) => (typeof value === "number" ? `${value}px` : value);
   const declarations: string[] = [];
-  if (position.startsWith("top") && values.top !== undefined) declarations.push(`top:${asCssValue(values.top)}`);
-  if (position.startsWith("bottom") && values.bottom !== undefined) declarations.push(`bottom:${asCssValue(values.bottom)}`);
-  if (position.endsWith("left") && values.left !== undefined) declarations.push(`left:${asCssValue(values.left)}`);
-  if (position.endsWith("right") && values.right !== undefined) declarations.push(`right:${asCssValue(values.right)}`);
+  if (position.startsWith("top") && values.top !== undefined)
+    declarations.push(`top:${asCssValue(values.top)}`);
+  if (position.startsWith("bottom") && values.bottom !== undefined)
+    declarations.push(`bottom:${asCssValue(values.bottom)}`);
+  if (position.endsWith("left") && values.left !== undefined)
+    declarations.push(`left:${asCssValue(values.left)}`);
+  if (position.endsWith("right") && values.right !== undefined)
+    declarations.push(`right:${asCssValue(values.right)}`);
   return declarations.join(";");
 }
 
@@ -437,7 +453,10 @@ export function Toaster(props: SileoToasterProps) {
       if (timerMap.has(key)) continue;
       const duration = toast.duration ?? DEFAULT_TOAST_DURATION;
       if (duration <= 0) continue;
-      timerMap.set(key, globalThis.setTimeout(() => dismissSileoToast(toast.id), duration));
+      timerMap.set(
+        key,
+        globalThis.setTimeout(() => dismissSileoToast(toast.id), duration),
+      );
     }
   };
 
@@ -489,7 +508,9 @@ export function Toaster(props: SileoToasterProps) {
     ),
   );
   const idsAt = (candidate: SileoPosition) =>
-    items().filter((toast) => (toast.position ?? position()) === candidate).map((toast) => toast.id);
+    items()
+      .filter((toast) => (toast.position ?? position()) === candidate)
+      .map((toast) => toast.id);
   const itemAt = (id: string) => () => items().find((toast) => toast.id === id)!;
   const fillFor = (toast: SileoItem) =>
     toast.fill ?? (props.theme ? THEME_FILLS[resolvedTheme()] : undefined);
@@ -543,7 +564,10 @@ export const sileo = {
   warning: (options: SileoOptions) => createSileoToast({ ...options, state: "warning" }).id,
   info: (options: SileoOptions) => createSileoToast({ ...options, state: "info" }).id,
   action: (options: SileoOptions) => createSileoToast({ ...options, state: "action" }).id,
-  promise<T>(promise: Promise<T> | (() => Promise<T>), options: SileoPromiseOptions<T>): Promise<T> {
+  promise<T>(
+    promise: Promise<T> | (() => Promise<T>),
+    options: SileoPromiseOptions<T>,
+  ): Promise<T> {
     const { id } = createSileoToast({
       ...options.loading,
       state: "loading",
@@ -554,8 +578,12 @@ export const sileo = {
     result
       .then((data) => {
         const next = options.action
-          ? typeof options.action === "function" ? options.action(data) : options.action
-          : typeof options.success === "function" ? options.success(data) : options.success;
+          ? typeof options.action === "function"
+            ? options.action(data)
+            : options.action
+          : typeof options.success === "function"
+            ? options.success(data)
+            : options.success;
         updateSileoToast(id, { ...next, state: options.action ? "action" : "success", id });
       })
       .catch((error: unknown) => {

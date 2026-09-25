@@ -121,9 +121,7 @@ export function dismissSileoToast(id: string) {
   const item = store.items.find((current) => current.id === id);
   if (!item || item.exiting) return;
   publish(
-    store.items.map((current) =>
-      current.id === id ? { ...current, exiting: true } : current,
-    ),
+    store.items.map((current) => (current.id === id ? { ...current, exiting: true } : current)),
   );
   const key = timeoutKey(item);
   exitTimers.set(
@@ -140,9 +138,7 @@ export function dismissSileoToast(id: string) {
 }
 
 export function clearSileoToasts(position?: SileoPosition) {
-  const removed = position
-    ? store.items.filter((item) => item.position === position)
-    : store.items;
+  const removed = position ? store.items.filter((item) => item.position === position) : store.items;
   for (const item of removed) {
     const key = timeoutKey(item);
     const timer = exitTimers.get(key);

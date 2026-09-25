@@ -2,9 +2,15 @@
   "name": "@imago/sileo-solid",
   "version": "0.1.5",
   "private": true,
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "type": "module",
-  "sideEffects": ["dist/sileo.css"],
-  "files": ["dist", "README.md", "LICENSE"],
+  "sideEffects": [
+    "dist/sileo.css"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -19,17 +25,20 @@
     "build": "vite build && tsc -p tsconfig.build.json",
     "test": "vitest run",
     "dev": "vite --config vite.demo.config.ts --host 127.0.0.1 --port 3007",
-    "demo:build": "vite build --config vite.demo.config.ts --outDir ../imago-sileo-solid-demo"
-  },
-  "peerDependencies": {
-    "solid-js": "^1.9.0"
+    "demo:build": "vite build --config vite.demo.config.ts --outDir ../imago-sileo-solid-demo",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check"
   },
   "devDependencies": {
     "happy-dom": "^18.0.1",
+    "oxfmt": "0.41.0",
     "solid-js": "^1.9.0",
     "typescript": "^5.9.3",
     "vite": "^6.3.5",
     "vite-plugin-solid": "^2.11.8",
     "vitest": "^3.2.4"
+  },
+  "peerDependencies": {
+    "solid-js": "^1.9.0"
   }
 }
