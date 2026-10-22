@@ -1,5 +1,5 @@
 {
-  "name": "@imago/sileo-solid",
+  "name": "sileo-solid",
   "version": "0.1.5",
   "private": true,
   "files": [
@@ -22,24 +22,30 @@
     "./styles.css": "./dist/sileo.css"
   },
   "scripts": {
-    "build": "vite build && tsc -p tsconfig.build.json",
-    "test": "vitest run",
+    "build": "rsbuild build && tsc -p tsconfig.build.json",
+    "test": "rstest",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
-    "dev": "vite --config vite.demo.config.ts --host 127.0.0.1 --port 3007",
-    "demo:build": "vite build --config vite.demo.config.ts --outDir ../imago-sileo-solid-demo",
+    "dev": "bun run build && rsbuild dev -c rsbuild.demo.config.ts",
+    "demo:build": "bun run build && rsbuild build -c rsbuild.demo.config.ts",
     "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check"
+    "fmt:check": "oxfmt --check",
+    "lint": "rslint"
   },
   "devDependencies": {
-    "happy-dom": "^18.0.1",
-    "oxfmt": "0.41.0",
-    "solid-js": "^1.9.0",
-    "typescript": "^5.9.3",
-    "vite": "^6.3.5",
-    "vite-plugin-solid": "^2.11.8",
-    "vitest": "^3.2.4"
+    "@rsbuild/core": "^2.2.14",
+    "@rsbuild/plugin-solid": "^2.0.0-rc.1",
+    "@rslint/core": "^0.9.5",
+    "@rstest/adapter-rsbuild": "^0.12.4",
+    "@rstest/core": "^0.12.4",
+    "@solidjs/web": "^2.0.0-rc.17",
+    "@types/node": "^26.6.5",
+    "happy-dom": "^21.0.4",
+    "oxfmt": "^0.74.0",
+    "solid-js": "^2.0.0-rc.17",
+    "typescript": "^7.0.2"
   },
   "peerDependencies": {
-    "solid-js": "^1.9.0"
+    "@solidjs/web": "^2.0.0-rc.17",
+    "solid-js": "^2.0.0-rc.17"
   }
 }

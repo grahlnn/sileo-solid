@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render } from "solid-js/web";
+import { afterEach, beforeEach, describe, expect, it, rstest as vi } from "@rstest/core";
+import { flush } from "solid-js";
+import { render } from "@solidjs/web";
 import { sileo, Toaster } from "../src";
 import type { SileoToasterProps } from "../src";
 
@@ -9,14 +10,20 @@ class ResizeObserverStub {
   disconnect() {}
 }
 
+const mounted = new Set<() => void>();
+
 function mountToaster(props: Pick<SileoToasterProps, "offset" | "options"> = {}) {
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(() => <Toaster position="bottom-right" theme="light" {...props} />, host);
-  return () => {
+  flush();
+  const unmount = () => {
     dispose();
     host.remove();
+    mounted.delete(unmount);
   };
+  mounted.add(unmount);
+  return unmount;
 }
 
 function currentToastTitle() {
@@ -35,6 +42,7 @@ describe("Sileo Solid API and DOM", () => {
   });
 
   afterEach(() => {
+    for (const unmount of mounted) unmount();
     sileo.clear();
     document.body.replaceChildren();
     vi.useRealTimers();
@@ -76,8 +84,10 @@ describe("Sileo Solid API and DOM", () => {
       description: "Previous details",
       duration: null,
     });
+    flush();
     const toast = document.querySelector<HTMLButtonElement>("[data-sileo-toast]");
     toast?.dispatchEvent(new MouseEvent("mouseenter"));
+    flush();
 
     expect(toast?.dataset.expanded).toBe("true");
     expect(currentToastTitle()).toBe("Previous state");
@@ -89,6 +99,7 @@ describe("Sileo Solid API and DOM", () => {
         duration: null,
       }),
     ).toBe(id);
+    flush();
 
     expect(toast?.dataset.expanded).toBe("false");
     await vi.advanceTimersByTimeAsync(199);
@@ -110,6 +121,7 @@ describe("Sileo Solid API and DOM", () => {
   it("cleans its timer subscription when the Toaster owner is disposed", async () => {
     const unmount = mountToaster();
     sileo.info({ title: "Still here", duration: 1000 });
+    flush();
     unmount();
 
     await vi.advanceTimersByTimeAsync(7000);
@@ -148,29 +160,36 @@ describe("Sileo Solid API and DOM", () => {
     ]);
 
     sileo.show({ title: "Show", type: "warning", duration: null });
+    flush();
     expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
       "warning",
     );
     sileo.error({ title: "Error", duration: null });
+    flush();
     expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
       "error",
     );
     sileo.warning({ title: "Warning", duration: null });
+    flush();
     expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
       "warning",
     );
     sileo.info({ title: "Info", duration: null });
+    flush();
     expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
       "info",
     );
     sileo.action({ title: "Action", duration: null });
+    flush();
     expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
       "action",
     );
     sileo.clear();
+    flush();
     expect(document.querySelector("[data-sileo-toast]")).toBeNull();
     const dismissId = sileo.info({ title: "Dismiss", duration: null });
     sileo.dismiss(dismissId);
+    flush();
     expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.exiting).toBe(
       "true",
     );
@@ -184,6 +203,7 @@ describe("Sileo Solid API and DOM", () => {
     });
     await expect(result).resolves.toBe("loaded");
     await Promise.resolve();
+    flush();
     expect(document.querySelector<HTMLButtonElement>("[data-sileo-toast]")?.dataset.state).toBe(
       "success",
     );

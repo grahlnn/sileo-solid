@@ -3,12 +3,12 @@ import {
   createMemo,
   createSignal,
   For,
-  onCleanup,
-  onMount,
+  onSettled,
+  untrack,
   Show,
   type Accessor,
-  type JSX,
 } from "solid-js";
+import type { JSX } from "@solidjs/web";
 import {
   BLUR_RATIO,
   DEFAULT_ROUNDNESS,
@@ -98,13 +98,13 @@ function ToastView(props: ToastViewProps) {
   const [expanded, setExpanded] = createSignal(false);
   const [pillWidth, setPillWidth] = createSignal(HEIGHT);
   const [contentHeight, setContentHeight] = createSignal(0);
-  const latestItem = props.item;
-  const [displayItem, setDisplayItem] = createSignal(latestItem());
+  const latestItem = () => props.item();
+  const [displayItem, setDisplayItem] = createSignal(untrack(latestItem));
   const [swapping, setSwapping] = createSignal(false);
   const [headers, setHeaders] = createSignal<{
     current: HeaderView;
     previous?: HeaderView;
-  }>({ current: headerView(props.item()) });
+  }>({ current: headerView(untrack(latestItem)) });
   let headerRef!: HTMLDivElement;
   let contentRef!: HTMLDivElement;
   let resizeObserver: ResizeObserver | undefined;
@@ -114,7 +114,7 @@ function ToastView(props: ToastViewProps) {
   let collapseTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
   let swapTimer: ReturnType<typeof globalThis.setTimeout> | undefined;
   let pendingView: SileoItem | undefined;
-  let observedInstanceId = latestItem().instanceId;
+  let observedInstanceId = untrack(latestItem).instanceId;
   let pointerStartY: number | undefined;
 
   const item = displayItem;
@@ -133,9 +133,12 @@ function ToastView(props: ToastViewProps) {
     hasDetails() ? Math.max(minExpandedHeight, HEIGHT + contentHeight()) : minExpandedHeight;
   const expandedContentHeight = () => Math.max(0, expandedHeight() - HEIGHT);
   const [lastExpandedHeight, setLastExpandedHeight] = createSignal(minExpandedHeight);
-  createEffect(() => {
-    if (open()) setLastExpandedHeight(expandedHeight());
-  });
+  createEffect(
+    () => (open() ? expandedHeight() : undefined),
+    (height) => {
+      if (height !== undefined) setLastExpandedHeight(height);
+    },
+  );
   const svgHeight = () =>
     hasDetails()
       ? Math.max(open() ? expandedHeight() : lastExpandedHeight(), minExpandedHeight)
@@ -171,8 +174,7 @@ function ToastView(props: ToastViewProps) {
     swapTimer = undefined;
   };
 
-  createEffect(() => {
-    const next = latestItem();
+  createEffect(latestItem, (next) => {
     if (next.exiting) {
       clearSwapTimer();
       pendingView = undefined;
@@ -183,7 +185,7 @@ function ToastView(props: ToastViewProps) {
     if (next.instanceId === observedInstanceId) return;
     observedInstanceId = next.instanceId;
     clearSwapTimer();
-    if (open()) {
+    if (untrack(open)) {
       pendingView = next;
       setSwapping(true);
       setExpanded(false);
@@ -206,32 +208,33 @@ function ToastView(props: ToastViewProps) {
     setDisplayItem(next);
   });
 
-  createEffect(() => {
-    const next = headerView(item());
-    const current = headers().current;
-    if (current.key === next.key) {
-      if (current.instanceId !== next.instanceId) {
-        setHeaders((previous) => ({ ...previous, current: next }));
+  createEffect(
+    () => headerView(item()),
+    (next) => {
+      const current = untrack(headers).current;
+      if (current.key === next.key) {
+        if (current.instanceId !== next.instanceId) {
+          setHeaders((previous) => ({ ...previous, current: next }));
+        }
+        return;
       }
-      return;
-    }
-    if (headerExitTimer !== undefined) globalThis.clearTimeout(headerExitTimer);
-    setHeaders({ current: next, previous: current });
-    headerExitTimer = globalThis.setTimeout(() => {
-      headerExitTimer = undefined;
-      setHeaders((previous) => ({ ...previous, previous: undefined }));
-    }, HEADER_EXIT_MS);
-  });
+      if (headerExitTimer !== undefined) globalThis.clearTimeout(headerExitTimer);
+      setHeaders({ current: next, previous: current });
+      headerExitTimer = globalThis.setTimeout(() => {
+        headerExitTimer = undefined;
+        setHeaders((previous) => ({ ...previous, previous: undefined }));
+      }, HEADER_EXIT_MS);
+    },
+  );
 
-  createEffect(() => {
-    item().instanceId;
-    item().title;
-    item().state;
-    queueMicrotask(measureHeader);
-  });
+  createEffect(
+    () => [item().instanceId, item().title, item().state],
+    () => {
+      queueMicrotask(measureHeader);
+    },
+  );
 
-  createEffect(() => {
-    const showDetails = hasDetails();
+  createEffect(hasDetails, (showDetails) => {
     const content = contentRef;
     contentObserver?.disconnect();
     contentObserver = undefined;
@@ -243,48 +246,53 @@ function ToastView(props: ToastViewProps) {
     measure();
     contentObserver = new ResizeObserver(measure);
     contentObserver.observe(content);
-    onCleanup(() => contentObserver?.disconnect());
+    return () => contentObserver?.disconnect();
   });
 
-  createEffect(() => {
-    const toast = latestItem();
-    const waitingForSwap = swapping();
-    const allowed = canExpand();
-    if (expandTimer !== undefined) globalThis.clearTimeout(expandTimer);
-    if (collapseTimer !== undefined) globalThis.clearTimeout(collapseTimer);
-    expandTimer = undefined;
-    collapseTimer = undefined;
-    if (waitingForSwap || !hasDetails() || toast.exiting || !allowed) {
-      setExpanded(false);
-      return;
-    }
-    if (toast.autoExpandDelayMs == null && toast.autoCollapseDelayMs == null) {
-      return;
-    }
-    const expandDelay = toast.autoExpandDelayMs ?? 0;
-    const collapseDelay = toast.autoCollapseDelayMs ?? 0;
-    if (expandDelay > 0) {
-      expandTimer = globalThis.setTimeout(() => setExpanded(true), expandDelay);
-    } else {
-      setExpanded(true);
-    }
-    if (collapseDelay > 0) {
-      collapseTimer = globalThis.setTimeout(() => setExpanded(false), collapseDelay);
-    }
-    onCleanup(() => {
+  createEffect(
+    () => ({
+      toast: latestItem(),
+      waitingForSwap: swapping(),
+      allowed: canExpand(),
+      details: hasDetails(),
+    }),
+    ({ toast, waitingForSwap, allowed, details }) => {
       if (expandTimer !== undefined) globalThis.clearTimeout(expandTimer);
       if (collapseTimer !== undefined) globalThis.clearTimeout(collapseTimer);
-    });
-  });
+      expandTimer = undefined;
+      collapseTimer = undefined;
+      if (waitingForSwap || !details || toast.exiting || !allowed) {
+        setExpanded(false);
+        return;
+      }
+      if (toast.autoExpandDelayMs == null && toast.autoCollapseDelayMs == null) {
+        return;
+      }
+      const expandDelay = toast.autoExpandDelayMs ?? 0;
+      const collapseDelay = toast.autoCollapseDelayMs ?? 0;
+      if (expandDelay > 0) {
+        expandTimer = globalThis.setTimeout(() => setExpanded(true), expandDelay);
+      } else {
+        setExpanded(true);
+      }
+      if (collapseDelay > 0) {
+        collapseTimer = globalThis.setTimeout(() => setExpanded(false), collapseDelay);
+      }
+      return () => {
+        if (expandTimer !== undefined) globalThis.clearTimeout(expandTimer);
+        if (collapseTimer !== undefined) globalThis.clearTimeout(collapseTimer);
+      };
+    },
+  );
 
-  onMount(() => {
+  onSettled(() => {
     const frame = requestAnimationFrame(() => setReady(true));
     measureHeader();
     if (headerRef) {
       resizeObserver = new ResizeObserver(measureHeader);
       resizeObserver.observe(headerRef);
     }
-    onCleanup(() => {
+    return () => {
       cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
       contentObserver?.disconnect();
@@ -293,7 +301,7 @@ function ToastView(props: ToastViewProps) {
       if (collapseTimer !== undefined) globalThis.clearTimeout(collapseTimer);
       clearSwapTimer();
       pendingView = undefined;
-    });
+    };
   });
 
   const handlePointerDown = (event: PointerEvent & { currentTarget: HTMLButtonElement }) => {
@@ -323,9 +331,9 @@ function ToastView(props: ToastViewProps) {
     <button
       type="button"
       data-sileo-toast
-      data-ready={ready()}
-      data-expanded={open()}
-      data-exiting={Boolean(latestItem().exiting)}
+      data-ready={String(ready())}
+      data-expanded={String(open())}
+      data-exiting={String(Boolean(latestItem().exiting))}
       data-edge={expandEdge()}
       data-position={pillAlign(item().position ?? "top-right")}
       data-state={state()}
@@ -393,7 +401,13 @@ function ToastView(props: ToastViewProps) {
         </svg>
       </div>
 
-      <div ref={headerRef} data-sileo-header data-edge={expandEdge()}>
+      <div
+        ref={(element) => {
+          headerRef = element;
+        }}
+        data-sileo-header
+        data-edge={expandEdge()}
+      >
         <div data-sileo-header-stack>
           <div data-sileo-header-inner data-layer="current">
             <div
@@ -435,8 +449,14 @@ function ToastView(props: ToastViewProps) {
       </div>
 
       <Show when={hasDetails()}>
-        <div data-sileo-content data-edge={expandEdge()} data-visible={open()}>
-          <div ref={contentRef} data-sileo-description class={item().styles?.description}>
+        <div data-sileo-content data-edge={expandEdge()} data-visible={String(open())}>
+          <div
+            ref={(element) => {
+              contentRef = element;
+            }}
+            data-sileo-description
+            class={item().styles?.description}
+          >
             {item().description}
             <Show when={item().button}>
               {(button) => (
@@ -488,8 +508,6 @@ export function Toaster(props: SileoToasterProps) {
   let hovering = false;
   const timerMap = new Map<string, ReturnType<typeof globalThis.setTimeout>>();
   const position = () => props.position ?? "top-right";
-  const unsubscribe = subscribeSileoToasts(setItems);
-  const unregister = registerToaster(() => ({ position: position(), options: props.options }));
 
   const clearAllTimers = () => {
     for (const timer of timerMap.values()) globalThis.clearTimeout(timer);
@@ -510,8 +528,7 @@ export function Toaster(props: SileoToasterProps) {
     }
   };
 
-  createEffect(() => {
-    const current = items();
+  createEffect(items, (current) => {
     const latest = [...current].reverse().find((toast) => !toast.exiting)?.id;
     setActiveId(latest);
     const keys = new Set(current.map((toast) => `${toast.id}:${toast.instanceId}`));
@@ -524,32 +541,38 @@ export function Toaster(props: SileoToasterProps) {
     schedule(current);
   });
 
-  createEffect(() => {
-    const theme = props.theme;
-    if (theme === "light" || theme === "dark") {
-      setResolvedTheme(theme);
-      return;
-    }
-    if (typeof window === "undefined" || !window.matchMedia) {
-      setResolvedTheme("light");
-      return;
-    }
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const update = (matches: boolean) => setResolvedTheme(matches ? "dark" : "light");
-    const handler = (event: MediaQueryListEvent) => update(event.matches);
-    update(media.matches);
-    if (media.addEventListener) media.addEventListener("change", handler);
-    else media.addListener?.(handler);
-    onCleanup(() => {
-      if (media.removeEventListener) media.removeEventListener("change", handler);
-      else media.removeListener?.(handler);
-    });
-  });
+  createEffect(
+    () => props.theme,
+    (theme) => {
+      if (theme === "light" || theme === "dark") {
+        setResolvedTheme(theme);
+        return;
+      }
+      if (typeof window === "undefined" || !window.matchMedia) {
+        setResolvedTheme("light");
+        return;
+      }
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      const update = (matches: boolean) => setResolvedTheme(matches ? "dark" : "light");
+      const handler = (event: MediaQueryListEvent) => update(event.matches);
+      update(media.matches);
+      if (media.addEventListener) media.addEventListener("change", handler);
+      else media.addListener?.(handler);
+      return () => {
+        if (media.removeEventListener) media.removeEventListener("change", handler);
+        else media.removeListener?.(handler);
+      };
+    },
+  );
 
-  onCleanup(() => {
-    unsubscribe();
-    unregister();
-    clearAllTimers();
+  onSettled(() => {
+    const unsubscribe = subscribeSileoToasts(setItems);
+    const unregister = registerToaster(() => ({ position: position(), options: props.options }));
+    return () => {
+      unsubscribe();
+      unregister();
+      clearAllTimers();
+    };
   });
 
   const activePositions = createMemo(() =>

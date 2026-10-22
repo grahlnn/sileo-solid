@@ -1,0 +1,3 @@
+{
+  "ignorePatterns": ["dist/**", "demo-dist/**", ".gitnexus/**", ".tmp/**"]
+}

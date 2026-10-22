@@ -1,13 +1,13 @@
-import { render } from "solid-js/web";
-import { sileo, Toaster } from "@imago/sileo-solid";
-import "../dist/sileo.css";
+import { render } from "@solidjs/web";
+import { sileo, Toaster } from "sileo-solid";
+import "sileo-solid/styles.css";
 import "./demo.css";
 
 function Demo() {
   return (
     <>
       <main>
-        <p class="eyebrow">Imago local package</p>
+        <p class="eyebrow">sileo-solid</p>
         <h1>Sileo for Solid</h1>
         <p>Exercise the toast API, persistent actions, and native Solid renderer.</p>
         <div class="actions">
