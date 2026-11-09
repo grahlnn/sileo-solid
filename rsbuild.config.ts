@@ -13,7 +13,9 @@ export default defineConfig({
     module: true,
     distPath: { root: join(import.meta.dirname, "dist"), js: "", css: "" },
     filename: { js: "[name].js", css: "sileo.css" },
-    externals: ["solid-js", "@solidjs/web"],
+    // Framework ownership stays with the consumer, including compiler/runtime
+    // subpaths. No library build may embed a second reactive owner graph.
+    externals: [/^(?:solid-js|@solidjs\/(?:web|signals))(?:\/.*)?$/],
     minify: false,
   },
   performance: { chunkSplit: { strategy: "all-in-one" } },

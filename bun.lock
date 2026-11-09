@@ -10,11 +10,9 @@
         "@rslint/core": "^0.9.5",
         "@rstest/adapter-rsbuild": "^0.12.4",
         "@rstest/core": "^0.12.4",
-        "@solidjs/web": "^2.0.0-rc.17",
         "@types/node": "^26.6.5",
         "happy-dom": "^21.0.4",
         "oxfmt": "^0.74.0",
-        "solid-js": "^2.0.0-rc.17",
         "typescript": "^7.0.2",
       },
       "peerDependencies": {

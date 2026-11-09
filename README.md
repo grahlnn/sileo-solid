@@ -25,6 +25,11 @@ The port provides `show`, `success`, `error`, `warning`, `info`, `action`, `prom
 
 Import `sileo-solid/styles.css` once in the application entry point to load the toast styles. This package requires Solid 2 and `@solidjs/web`.
 
+Solid is a peer supplied by the consuming application. The package does not
+declare a second Solid installation in `dependencies` or `devDependencies`, and
+the library build externalizes framework packages and all their subpaths.
+`bun install` installs the peers for local library development as well.
+
 ## Development
 
 - `bun install` installs the Solid build and test tools.
