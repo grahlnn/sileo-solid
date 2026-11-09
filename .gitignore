@@ -4,3 +4,4 @@ coverage/
 demo-dist/
 .gitnexus/
 .tmp/
+*.tgz

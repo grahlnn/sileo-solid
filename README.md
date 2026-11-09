@@ -30,17 +30,19 @@ declare a second Solid installation in `dependencies` or `devDependencies`, and
 the library build externalizes framework packages and all their subpaths.
 `bun install` installs the peers for local library development as well.
 
-For a local application, build this project and install the clean distribution:
+For a local application, pack this project and install its distribution tarball:
 
 ```sh
-bun run build
+bun pm pack --filename sileo-solid.tgz
 # In the consuming application:
-bun add ../sileo-solid/dist
+bun add ../sileo-solid/sileo-solid.tgz
 ```
 
-The generated `dist/package.json` exposes JavaScript, declarations and CSS with
-peer dependencies only. Installing the project directory itself can also expose
-its development `node_modules` through local-folder package-manager behaviour.
+The `prepack` hook builds the JavaScript, declarations and CSS. The `files` list
+includes only the distribution, README and license; Solid stays external and is
+resolved from the consuming application. Local-folder installation can link
+individual files back into the development checkout and resolve that checkout's
+Solid instead, so use the tarball to exercise the same boundary as publication.
 
 ## Development
 

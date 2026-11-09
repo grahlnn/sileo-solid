@@ -29,7 +29,8 @@
     "demo:build": "bun run build && rsbuild build -c rsbuild.demo.config.ts",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "lint": "rslint"
+    "lint": "rslint",
+    "prepack": "bun run build"
   },
   "devDependencies": {
     "@rsbuild/core": "^2.2.14",
