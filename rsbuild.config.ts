@@ -33,7 +33,7 @@ export default defineConfig({
                 module: "./index.js",
                 types: "./index.d.ts",
                 exports: {
-                  ".": { types: "./index.d.ts", import: "./index.js" },
+                  ".": { types: "./index.d.ts", solid: "./source/index.ts", import: "./index.js" },
                   "./styles.css": "./sileo.css",
                 },
                 sideEffects: ["./sileo.css"],
@@ -46,6 +46,7 @@ export default defineConfig({
         },
       },
       { from: join(import.meta.dirname, "README.md"), to: "README.md" },
+      { from: join(import.meta.dirname, "src"), to: "source" },
       { from: join(import.meta.dirname, "LICENSE"), to: "LICENSE", toType: "file" },
     ],
     // Framework ownership stays with the consumer, including compiler/runtime
