@@ -11,7 +11,8 @@ export const PILL_PADDING = 10;
 export const MIN_EXPAND_RATIO = 2.25;
 export const SWAP_COLLAPSE_MS = 200;
 export const HEADER_EXIT_MS = DURATION_MS * 0.7;
+// Theme names describe the toast surface, rather than its contrast with the page.
 export const THEME_FILLS = {
-  light: "#1a1a1a",
-  dark: "#f2f2f2",
+  light: "#f2f2f2",
+  dark: "#1a1a1a",
 } as const;

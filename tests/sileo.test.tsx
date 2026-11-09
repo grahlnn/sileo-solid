@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rstest as vi } from "@rstest/core";
-import { createEffect, Errored, flush } from "solid-js";
+import { createEffect, createSignal, Errored, flush } from "solid-js";
 import { render } from "@solidjs/web";
 import { sileo, Toaster } from "../src";
 import type { SileoToasterProps } from "../src";
@@ -12,7 +12,7 @@ class ResizeObserverStub {
 
 const mounted = new Set<() => void>();
 
-function mountToaster(props: Pick<SileoToasterProps, "offset" | "options"> = {}) {
+function mountToaster(props: Pick<SileoToasterProps, "offset" | "options" | "theme"> = {}) {
   const host = document.createElement("div");
   document.body.append(host);
   const dispose = render(() => <Toaster position="bottom-right" theme="light" {...props} />, host);
@@ -94,7 +94,7 @@ describe("Sileo Solid API and DOM", () => {
     expect(viewport?.dataset.theme).toBe("light");
     expect(toast?.dataset.state).toBe("success");
     expect(toast?.dataset.exiting).toBe("false");
-    expect(toast?.querySelector("[data-sileo-pill]")?.getAttribute("fill")).toBe("#1a1a1a");
+    expect(toast?.querySelector("[data-sileo-pill]")?.getAttribute("fill")).toBe("#f2f2f2");
     expect(toast?.querySelector("[data-sileo-button]")?.textContent).toBe("Restart");
 
     toast?.dispatchEvent(new MouseEvent("mouseenter"));
@@ -104,6 +104,82 @@ describe("Sileo Solid API and DOM", () => {
     expect(onClick).toHaveBeenCalledOnce();
     expect(document.querySelector("[data-sileo-toast]")).not.toBeNull();
     unmount();
+  });
+
+  it.each([
+    ["light", "#f2f2f2"],
+    ["dark", "#1a1a1a"],
+  ] as const)("uses the %s surface for both SVG shapes", (theme, fill) => {
+    mountToaster({ theme });
+    sileo.info({ title: "Theme", description: "Details", duration: null });
+    flush();
+    expect(document.querySelector<HTMLElement>("[data-sileo-viewport]")?.dataset.theme).toBe(theme);
+    for (const shape of document.querySelectorAll("[data-sileo-pill], [data-sileo-body]")) {
+      expect(shape.getAttribute("fill")).toBe(fill);
+    }
+  });
+
+  it("follows system changes on the existing toast and releases the media listener", () => {
+    const media = new EventTarget();
+    let dark = true;
+    Object.defineProperty(media, "matches", { get: () => dark });
+    const remove = vi.spyOn(media, "removeEventListener");
+    vi.spyOn(window, "matchMedia").mockReturnValue(media as MediaQueryList);
+    const [theme, setTheme] = createSignal<SileoToasterProps["theme"]>("system");
+    const unmount = mountToaster({
+      get theme() {
+        return theme();
+      },
+    });
+    sileo.info({ title: "Theme", description: "Details", duration: null });
+    flush();
+    const viewport = document.querySelector<HTMLElement>("[data-sileo-viewport]")!,
+      toast = document.querySelector("[data-sileo-toast]")!,
+      pill = toast.querySelector("[data-sileo-pill]")!;
+    expect(viewport.dataset.theme).toBe("dark");
+    expect(pill.getAttribute("fill")).toBe("#1a1a1a");
+    dark = false;
+    media.dispatchEvent(new MediaQueryListEvent("change", { matches: dark }));
+    flush();
+    expect(viewport.dataset.theme).toBe("light");
+    expect(pill.getAttribute("fill")).toBe("#f2f2f2");
+    expect(document.querySelector("[data-sileo-toast]")).toBe(toast);
+
+    setTheme("dark");
+    flush();
+    expect(remove).toHaveBeenCalledWith("change", expect.any(Function));
+    media.dispatchEvent(new MediaQueryListEvent("change", { matches: false }));
+    flush();
+    expect(viewport.dataset.theme).toBe("dark");
+    expect(pill.getAttribute("fill")).toBe("#1a1a1a");
+
+    setTheme("system");
+    flush();
+    expect(viewport.dataset.theme).toBe("light");
+    dark = true;
+    media.dispatchEvent(new MediaQueryListEvent("change", { matches: dark }));
+    flush();
+    expect(viewport.dataset.theme).toBe("dark");
+    expect(pill.getAttribute("fill")).toBe("#1a1a1a");
+    unmount();
+    expect(remove).toHaveBeenCalledTimes(2);
+  });
+
+  it("retains the unthemed white default and explicit fill precedence", () => {
+    const unmount = mountToaster({ theme: undefined });
+    sileo.info({ title: "Default", duration: null });
+    flush();
+    expect(document.querySelector("[data-sileo-viewport]")?.hasAttribute("data-theme")).toBe(false);
+    expect(document.querySelector("[data-sileo-pill]")?.getAttribute("fill")).toBe("#FFFFFF");
+    unmount();
+    sileo.clear();
+    mountToaster({ theme: "dark", options: { fill: "#234567" } });
+    sileo.info({ title: "Global fill", duration: null });
+    flush();
+    expect(document.querySelector("[data-sileo-pill]")?.getAttribute("fill")).toBe("#234567");
+    sileo.info({ title: "Toast fill", duration: null, fill: "#345678" });
+    flush();
+    expect(document.querySelector("[data-sileo-pill]")?.getAttribute("fill")).toBe("#345678");
   });
 
   it("collapses an expanded same-id toast before applying its update", async () => {

@@ -57,5 +57,6 @@ export interface SileoToasterProps {
   position?: SileoPosition;
   offset?: SileoOffsetValue | SileoOffsetConfig;
   options?: Partial<SileoOptions>;
+  /** Toast surface theme. System follows prefers-color-scheme; omission keeps the white default. */
   theme?: "light" | "dark" | "system";
 }

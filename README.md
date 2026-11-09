@@ -23,6 +23,8 @@ sileo.success({
 
 The port provides `show`, `success`, `error`, `warning`, `info`, `action`, `promise`, `dismiss`, and `clear`, plus the Sileo `Toaster` options for position, offset, per-toast defaults, and light, dark, or system theme. `duration: null` keeps a toast visible until it is dismissed or cleared. A toast button calls its `onClick` callback.
 
+Theme names describe the toast surface: `light` uses a light background with dark description text, and `dark` uses a dark background with light description text. This differs from upstream Sileo 0.1.5, which maps these surface colors in reverse. Use `theme="system"` to follow `prefers-color-scheme`, including changes while a toast is visible. Omitting `theme` retains the upstream white default; explicit `fill` options still take precedence.
+
 Import `sileo-solid/styles.css` once in the application entry point to load the toast styles. This package requires Solid 2 and `@solidjs/web`.
 
 Solid is a peer supplied by the consuming application. The package does not
