@@ -30,6 +30,18 @@ declare a second Solid installation in `dependencies` or `devDependencies`, and
 the library build externalizes framework packages and all their subpaths.
 `bun install` installs the peers for local library development as well.
 
+For a local application, build this project and install the clean distribution:
+
+```sh
+bun run build
+# In the consuming application:
+bun add ../sileo-solid/dist
+```
+
+The generated `dist/package.json` exposes JavaScript, declarations and CSS with
+peer dependencies only. Installing the project directory itself can also expose
+its development `node_modules` through local-folder package-manager behaviour.
+
 ## Development
 
 - `bun install` installs the Solid build and test tools.
