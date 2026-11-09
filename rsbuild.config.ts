@@ -46,7 +46,7 @@ export default defineConfig({
         },
       },
       { from: join(import.meta.dirname, "README.md"), to: "README.md" },
-      { from: join(import.meta.dirname, "LICENSE"), to: "LICENSE", toType:"file" },
+      { from: join(import.meta.dirname, "LICENSE"), to: "LICENSE", toType: "file" },
     ],
     // Framework ownership stays with the consumer, including compiler/runtime
     // subpaths. No library build may embed a second reactive owner graph.

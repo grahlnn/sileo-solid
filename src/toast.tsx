@@ -565,15 +565,18 @@ export function Toaster(props: SileoToasterProps) {
     },
   );
 
-  onSettled(() => {
-    const unsubscribe = subscribeSileoToasts(setItems);
-    const unregister = registerToaster(() => ({ position: position(), options: props.options }));
-    return () => {
-      unsubscribe();
-      unregister();
-      clearAllTimers();
-    };
-  });
+  createEffect(
+    () => true,
+    () => {
+      const unsubscribe = subscribeSileoToasts(setItems);
+      const unregister = registerToaster(() => ({ position: position(), options: props.options }));
+      return () => {
+        unsubscribe();
+        unregister();
+        clearAllTimers();
+      };
+    },
+  );
 
   const activePositions = createMemo(() =>
     SILEO_POSITIONS.filter((candidate) =>

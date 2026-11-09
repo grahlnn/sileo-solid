@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, rstest as vi } from "@rstest/core";
-import { flush } from "solid-js";
+import { createEffect, Errored, flush } from "solid-js";
 import { render } from "@solidjs/web";
 import { sileo, Toaster } from "../src";
 import type { SileoToasterProps } from "../src";
@@ -46,6 +46,35 @@ describe("Sileo Solid API and DOM", () => {
     sileo.clear();
     document.body.replaceChildren();
     vi.useRealTimers();
+  });
+
+  it("subscribes before a sibling render failure prevents DOM settlement", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    function Broken() {
+      throw new Error("boot failed");
+      return null;
+    }
+    function Report(props: { error: () => unknown }) {
+      createEffect(props.error, (error) => {
+        sileo.error({ title: "Boot error", description: (error as Error).message });
+      });
+      return null;
+    }
+    const dispose = render(
+      () => (
+        <>
+          <Toaster position="bottom-right" theme="light" />
+          <Errored fallback={(error) => <Report error={error} />}>
+            <Broken />
+          </Errored>
+        </>
+      ),
+      host,
+    );
+    mounted.add(dispose);
+    flush();
+    expect(host.querySelector("[data-sileo-viewport]")?.textContent).toContain("boot failed");
   });
 
   it("renders a persistent themed toast and invokes its button", async () => {

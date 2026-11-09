@@ -43,7 +43,7 @@
     "typescript": "^7.0.2"
   },
   "peerDependencies": {
-    "@solidjs/web": "^2.0.0-rc.17",
-    "solid-js": "^2.0.0-rc.17"
+    "@solidjs/web": "^2.0.0-rc.21",
+    "solid-js": "^2.0.0-rc.21"
   }
 }
