@@ -242,11 +242,22 @@ function ToastView(props: ToastViewProps) {
       setContentHeight(0);
       return;
     }
+    let measureFrame: number | undefined;
     const measure = () => setContentHeight(content.scrollHeight);
+    const scheduleMeasure = () => {
+      if (measureFrame !== undefined) return;
+      measureFrame = requestAnimationFrame(() => {
+        measureFrame = undefined;
+        measure();
+      });
+    };
     measure();
-    contentObserver = new ResizeObserver(measure);
+    contentObserver = new ResizeObserver(scheduleMeasure);
     contentObserver.observe(content);
-    return () => contentObserver?.disconnect();
+    return () => {
+      if (measureFrame !== undefined) cancelAnimationFrame(measureFrame);
+      contentObserver?.disconnect();
+    };
   });
 
   createEffect(
@@ -287,13 +298,22 @@ function ToastView(props: ToastViewProps) {
 
   onSettled(() => {
     const frame = requestAnimationFrame(() => setReady(true));
+    let headerFrame: number | undefined;
+    const scheduleHeader = () => {
+      if (headerFrame !== undefined) return;
+      headerFrame = requestAnimationFrame(() => {
+        headerFrame = undefined;
+        measureHeader();
+      });
+    };
     measureHeader();
     if (headerRef) {
-      resizeObserver = new ResizeObserver(measureHeader);
+      resizeObserver = new ResizeObserver(scheduleHeader);
       resizeObserver.observe(headerRef);
     }
     return () => {
       cancelAnimationFrame(frame);
+      if (headerFrame !== undefined) cancelAnimationFrame(headerFrame);
       resizeObserver?.disconnect();
       contentObserver?.disconnect();
       if (headerExitTimer !== undefined) globalThis.clearTimeout(headerExitTimer);
