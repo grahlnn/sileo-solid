@@ -27,10 +27,18 @@ Theme names describe the toast surface: `light` uses a light background with dar
 
 Import `sileo-solid/styles.css` once in the application entry point to load the toast styles. This package requires Solid 2 and `@solidjs/web`.
 
-Solid is a peer supplied by the consuming application. The package does not
-declare a second Solid installation in `dependencies` or `devDependencies`, and
-the library build externalizes framework packages and all their subpaths.
-`bun install` installs the peers for local library development as well.
+The consuming application supplies Solid through peer dependencies. The library
+build leaves framework packages and their subpaths external. This repository
+pins Solid for its own development and tests.
+
+To install a pinned GitHub revision:
+
+```sh
+bun add github:GrahLnn/sileo-solid#<commit>
+```
+
+Each commit includes the JavaScript, declarations, and CSS exported from `dist/`.
+Run `bun run build` and commit any changed distribution files with source changes.
 
 For a local application, pack this project and install its distribution tarball:
 
@@ -56,5 +64,3 @@ Solid instead, so use the tarball to exercise the same boundary as publication.
 - `bun run typecheck`, `bun run lint`, and `bun run fmt:check` check source, demo, tests, and formatting. Tests run with Rstest and happy-dom.
 
 Solid 2 batches updates. Imperative consumers that must read the DOM immediately after a toast call can use Solid's `flush()`; ordinary event handlers and reactive JSX observe the next batch automatically.
-
-The source code is public, and Imago currently consumes this package through a local dependency.
